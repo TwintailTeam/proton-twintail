@@ -1,0 +1,70 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: MrLGamer <mrlgam3r@gmail.com>
+Date: Fri, 18 Dec 2026 21:19:51 +0100
+Subject: [PATCH] protonfixes: load ReShade from an external folder
+
+`PROTON_LOAD_EXTERNAL_RESHADE=/path` loads the ReShade in a folder another launcher manages into the game.
+---
+ __init__.py |  2 ++
+ reshade.py  | 29 +++++++++++++++++++++++++++++
+ 2 files changed, 31 insertions(+)
+ create mode 100644 reshade.py
+
+diff --git a/__init__.py b/__init__.py
+index 5619363..a533b65 100644
+--- a/__init__.py
++++ b/__init__.py
+@@ -8,6 +8,7 @@ from collections.abc import Callable
+ from . import fix
+ from . import upscalers
+ from .logger import log
++from .reshade import setup_reshade
+ from .util import check_verb_requirements
+ from .utilities import (
+     setup_frame_rate,
+@@ -146,6 +147,7 @@ __all__ = [
+     'setup_frame_rate',
+     'setup_local_shader_cache',
+     'setup_mount_drives',
++    'setup_reshade',
+     'setup_upscalers',
+     'setup_xxmi',
+     'winetricks',
+diff --git a/reshade.py b/reshade.py
+new file mode 100644
+index 0000000..78886ac
+--- /dev/null
++++ b/reshade.py
+@@ -0,0 +1,29 @@
++"""Load ReShade from a folder another launcher manages"""
++
++from pathlib import Path
++
++from .logger import log
++
++
++def setup_reshade(compat_config: set, env: dict) -> None:
++    """usage: setup_reshade(g_session.compat_config, g_session.env)"""
++    external = env.get('PROTON_LOAD_EXTERNAL_RESHADE', '')
++    if external in {'', '0'}:
++        return
++    xxmi_path = env.get('WINE_XXMI_PATH', '')
++    if not xxmi_path and 'optiscaler' in compat_config:
++        log.warn('OptiScaler already occupies dxgi.dll, disable it to use ReShade')
++        return
++    folder = Path(external).expanduser().absolute()
++    dll = 'ReShade64.dll' if xxmi_path else 'dxgi.dll'
++    if not folder.joinpath(dll).is_file():
++        log.crit(f'Cannot load the external ReShade: "{folder}" has no {dll}')
++        return
++    wine_path = 'Z:' + str(folder).replace('/', '\\')
++    if len(wine_path) + len('\\d3dcompiler_47.dll') + 1 > 260:
++        log.crit(f'Cannot load the external ReShade: "{folder}" is too long a path')
++        return
++    env['RESHADE_DISABLE_LOADING_CHECK'] = '1'
++    env['RESHADE_BASE_PATH_OVERRIDE'] = wine_path
++    env['WINE_RESHADE_PATH'] = wine_path
++    log.info(f'Loading the external ReShade from "{folder}"')
+-- 
+2.56.1
+

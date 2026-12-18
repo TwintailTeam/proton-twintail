@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: MrLGamer <mrlgam3r@gmail.com>
+Date: Fri, 18 Dec 2026 21:20:01 +0100
+Subject: [PATCH] proton: load XXMI importers and ReShade from external folders
+
+---
+ proton | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/proton b/proton
+index 7938563..32e78dc 100755
+--- a/proton
++++ b/proton
+@@ -2616,6 +2616,8 @@ if __name__ == "__main__":
+     g_session.check_environment("PROTON_XESS_UPGRADE", "xess")
+     g_session.check_environment("PROTON_USE_OPTISCALER", "optiscaler")
+     protonfixes.setup_upscalers(g_session.compat_config, g_session.env, g_compatdata.base_dir, g_compatdata.prefix_dir)
++    protonfixes.setup_xxmi(g_session.env)
++    protonfixes.setup_reshade(g_session.compat_config, g_session.env)
+     protonfixes.execute()
+ 
+     #determine mode
+-- 
+2.56.1
+

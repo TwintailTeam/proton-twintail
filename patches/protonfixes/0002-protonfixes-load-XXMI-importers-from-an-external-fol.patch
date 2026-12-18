@@ -1,0 +1,77 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: MrLGamer <mrlgam3r@gmail.com>
+Date: Fri, 18 Dec 2026 21:19:51 +0100
+Subject: [PATCH] protonfixes: load XXMI importers from an external folder
+
+`PROTON_LOAD_EXTERNAL_XXMI=/path` loads the XXMI model importer in a folder another launcher manages into the game.
+---
+ __init__.py |  2 ++
+ xxmi.py     | 37 +++++++++++++++++++++++++++++++++++++
+ 2 files changed, 39 insertions(+)
+ create mode 100644 xxmi.py
+
+diff --git a/__init__.py b/__init__.py
+index c489aed..5619363 100644
+--- a/__init__.py
++++ b/__init__.py
+@@ -15,6 +15,7 @@ from .utilities import (
+     setup_mount_drives,
+     winetricks,
+ )
++from .xxmi import setup_xxmi
+ from .zenity import ZenityWaitDialog
+ 
+ sys.path.insert(
+@@ -146,5 +147,6 @@ __all__ = [
+     'setup_local_shader_cache',
+     'setup_mount_drives',
+     'setup_upscalers',
++    'setup_xxmi',
+     'winetricks',
+ ]
+diff --git a/xxmi.py b/xxmi.py
+new file mode 100644
+index 0000000..32d0c25
+--- /dev/null
++++ b/xxmi.py
+@@ -0,0 +1,37 @@
++"""Load an XXMI model importer from a folder another launcher manages"""
++
++import sys
++from pathlib import Path
++
++from .logger import log
++
++__files = ('d3dx.ini', 'd3d11.dll', 'd3dcompiler_47.dll')
++
++
++def setup_xxmi(env: dict) -> None:
++    """usage: setup_xxmi(g_session.env)"""
++    external = env.get('PROTON_LOAD_EXTERNAL_XXMI', '')
++    exe = Path(sys.argv[2]) if len(sys.argv) > 2 else None
++    if exe and exe.name.lower() == 'xxmi launcher.exe':
++        if external not in {'', '0'} or 'WINE_XXMI_PATH' in env:
++            log.warn('XXMI Launcher detected, ignoring the XXMI variables')
++        env.pop('WINE_XXMI_PATH', None)
++        return
++    if external in {'', '0'}:
++        return
++    folder = Path(external).expanduser().absolute()
++    missing = [name for name in __files if not folder.joinpath(name).is_file()]
++    if missing:
++        log.crit(
++            f'Cannot load the external XXMI importer: "{folder}" has no '
++            f'{", ".join(missing)}'
++        )
++        return
++    wine_path = 'Z:' + str(folder).replace('/', '\\')
++    if len(wine_path) + len('\\d3dcompiler_47.dll') + 1 > 260:
++        log.crit(
++            f'Cannot load the external XXMI importer: "{folder}" is too long a path'
++        )
++        return
++    env['WINE_XXMI_PATH'] = wine_path
++    log.info(f'Loading the external XXMI importer from "{folder}"')
+-- 
+2.56.1
+
