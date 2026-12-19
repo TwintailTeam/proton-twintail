@@ -2616,6 +2616,8 @@ if __name__ == "__main__":
     g_session.check_environment("PROTON_XESS_UPGRADE", "xess")
     g_session.check_environment("PROTON_USE_OPTISCALER", "optiscaler")
     protonfixes.setup_upscalers(g_session.compat_config, g_session.env, g_compatdata.base_dir, g_compatdata.prefix_dir)
+    protonfixes.setup_xxmi(g_session.env)
+    protonfixes.setup_reshade(g_session.compat_config, g_session.env)
     protonfixes.execute()
 
     #determine mode
